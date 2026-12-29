@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>График удалённой работы и отпусков</title>
+<style>
+:root{--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f3f4f6;--pri:#1e3a5f;--vac:#f59e0b;--rem:#3b82f6;--we:#f1f5f9}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--pri);color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0;font-weight:600}.tabs button{background:none;border:0;color:#cbd5e1;padding:8px 14px;font-size:14px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:#fff;border-color:#fff}main{padding:20px 28px;max-width:1500px;margin:auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px #0001}
+.nav{display:flex;align-items:center;gap:12px;margin-bottom:14px}.nav h2{margin:0;min-width:190px;text-align:center;font-size:20px}
+.nav button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:14px}.nav button:hover{background:var(--bg)}
+.kpis{display:flex;gap:14px;flex-wrap:wrap}.kpi{flex:1;min-width:160px;border-left:4px solid var(--pri);background:#f8fafc;padding:10px 14px;border-radius:4px}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:12px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);text-align:center;padding:0}
+.grid th{font-size:11px;padding:4px 0;background:#f8fafc;font-weight:600}.grid th small{display:block;color:var(--mut);font-weight:400}
+.grid th.we,.grid td.we{background:var(--we)}.grid td{height:28px;min-width:26px}.grid td.n,.grid th.n{text-align:left;padding:4px 10px;white-space:nowrap;min-width:130px;position:sticky;left:0;background:#fff;font-weight:500}
+.grid td.v{background:var(--vac)}.grid td.r{background:var(--rem)}.grid td.today{outline:2px solid #ef4444;outline-offset:-2px}
+.grid tfoot td{font-size:11px;background:#f8fafc;height:22px}
+.leg{display:flex;gap:18px;color:var(--mut);font-size:12px;margin-top:10px}.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:5px}
+h3{margin:0 0 10px;font-size:15px}.wk td,.wk th{padding:8px;vertical-align:top;font-size:12px}.wk th{background:#f8fafc}
+.wk .c{font-size:18px;font-weight:600;color:var(--rem)}.wk .nm{color:var(--mut);font-size:11px}.wk td.cur{background:#eff6ff}
+.sum th,.sum td{padding:6px 8px;font-size:12px}.sum th{background:#f8fafc}.sum td.n{text-align:left;font-weight:500}.sum .v{color:#b45309}.sum .r{color:#1d4ed8}
+.sum .z{color:#cbd5e1}.sum .tot{background:#f8fafc;font-weight:600}.sc{overflow-x:auto}
+.vv{color:#b45309}.note{color:var(--mut);font-size:12px}.hid{display:none}
+@media print{header .tabs,.nav button{display:none}body{background:#fff}}
+.cal{table-layout:fixed}.cal th{background:#f8fafc;padding:8px;font-size:12px;color:var(--mut);font-weight:600}.cal th.we{color:#9ca3af}
+.cal td{height:118px;vertical-align:top;padding:6px;text-align:left}.cal td.off{background:var(--we)}.cal td.empty{background:#fafafa}
+.cal td.today{box-shadow:inset 0 0 0 2px #ef4444}.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.dn{font-weight:600;font-size:14px}.bd{font-size:10px;background:var(--pri);color:#fff;border-radius:10px;padding:1px 7px}.hl{font-size:10px;color:#b91c1c}
+.chip{font-size:12px;border-radius:4px;padding:2px 6px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.r{background:#dbeafe;border-left:3px solid var(--rem);color:#1e3a8a}.chip.v{background:#fef3c7;border-left:3px solid var(--vac);color:#78350f}
+</style></head><body>
+<header><h1>График удалённой работы и отпусков</h1><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Календарь</button><button id="t2" onclick="tab(2)">Сводка по сотрудникам</button></div></header>
+<main>
+<section id="p1">
+<div class="nav"><button onclick="mv(-1)">‹ Назад</button><h2 id="ttl"></h2><button onclick="mv(1)">Вперёд ›</button><button onclick="goToday()">Сегодня</button></div>
+<div class="card"><div class="kpis" id="kpis"></div></div>
+<div class="card"><table class="cal" id="cal"></table>
+<div class="leg"><span><i style="background:#dbeafe;border:1px solid #93c5fd"></i>Удалённая работа</span><span><i style="background:#fef3c7;border:1px solid #fcd34d"></i>Отпуск</span><span><i style="background:var(--we);border:1px solid var(--line)"></i>Выходной / праздник</span></div></div>
+<div class="card sc"><h3>Удалённая работа по неделям: сколько человек и в какой день</h3><table class="wk" id="wk"></table></div>
+</section>
+<section id="p2" class="hid"><div class="card sc"><div class="nav"><h2 id="yt"></h2></div>
+<table class="sum" id="sum"></table><p class="note">В ячейке: <span class="v">отпускные дни</span> / <span class="r">удалённые дни</span>. Отпуск считается в календарных днях, как в исходном файле.</p></div></section>
+</main>
+<script>
+const DATA=[{"n": "Ольга", "v": ["2027-02-15", "2027-02-16", "2027-02-17", "2027-02-18", "2027-02-19", "2027-06-28", "2027-06-29", "2027-06-30", "2027-07-09", "2027-07-10", "2027-07-11", "2027-07-12", "2027-07-13", "2027-07-14", "2027-07-15", "2027-07-16", "2027-07-17", "2027-07-18", "2027-07-19", "2027-07-20", "2027-07-21", "2027-07-22", "2027-11-09", "2027-11-10", "2027-11-11", "2027-11-12", "2027-12-29", "2027-12-30"], "r": []}, {"n": "Юлия", "v": ["2027-02-11", "2027-02-12", "2027-04-19", "2027-04-20", "2027-04-21", "2027-04-22", "2027-04-23", "2027-04-24", "2027-04-25", "2027-04-26", "2027-04-27", "2027-04-28", "2027-04-29", "2027-04-30", "2027-05-01", "2027-05-02", "2027-09-13", "2027-09-14", "2027-09-15", "2027-09-16", "2027-09-17", "2027-09-18", "2027-09-19", "2027-09-20", "2027-09-21", "2027-09-22", "2027-09-23", "2027-09-24"], "r": ["2027-01-14", "2027-01-19", "2027-01-21", "2027-01-26", "2027-01-29", "2027-02-02", "2027-02-04", "2027-02-09", "2027-02-16", "2027-02-19", "2027-02-25", "2027-03-02", "2027-03-05", "2027-03-09", "2027-03-11", "2027-03-16", "2027-03-18", "2027-03-23", "2027-03-26", "2027-03-30", "2027-04-06", "2027-04-08", "2027-04-13", "2027-04-16", "2027-05-04", "2027-05-06", "2027-05-11", "2027-05-13", "2027-05-18", "2027-05-20", "2027-05-25", "2027-05-28", "2027-06-01", "2027-06-03", "2027-06-08", "2027-06-10", "2027-06-15", "2027-06-17", "2027-06-22", "2027-06-25", "2027-06-29", "2027-07-01", "2027-07-06", "2027-07-08", "2027-07-13", "2027-07-16", "2027-07-20", "2027-07-22", "2027-07-27", "2027-07-29", "2027-08-03", "2027-08-05", "2027-08-12", "2027-08-17", "2027-08-20", "2027-08-24", "2027-08-26", "2027-09-02", "2027-09-07", "2027-09-10", "2027-09-28", "2027-10-05", "2027-10-07", "2027-10-12", "2027-10-14", "2027-10-19", "2027-10-22", "2027-10-26", "2027-10-28", "2027-11-03", "2027-11-09", "2027-11-11", "2027-11-16", "2027-11-18", "2027-11-23", "2027-11-26", "2027-12-02", "2027-12-07", "2027-12-10", "2027-12-14", "2027-12-16", "2027-12-21", "2027-12-23", "2027-12-28", "2027-12-30"]}, {"n": "Тимур А", "v": ["2027-02-24", "2027-02-25", "2027-02-26", "2027-05-04", "2027-05-05", "2027-05-06", "2027-05-07", "2027-06-15", "2027-06-16", "2027-06-17", "2027-06-18", "2027-06-19", "2027-06-20", "2027-06-21", "2027-06-22", "2027-06-23", "2027-06-24", "2027-06-25", "2027-06-26", "2027-06-27", "2027-06-28", "2027-07-26", "2027-07-27", "2027-07-28", "2027-07-29", "2027-07-30", "2027-11-02", "2027-11-03"], "r": ["2027-01-13", "2027-01-20", "2027-01-22", "2027-01-27", "2027-02-03", "2027-02-05", "2027-02-10", "2027-02-15", "2027-02-17", "2027-03-03", "2027-03-10", "2027-03-12", "2027-03-17", "2027-03-22", "2027-03-24", "2027-03-31", "2027-04-07", "2027-04-09", "2027-04-14", "2027-04-21", "2027-04-23", "2027-04-26", "2027-04-28", "2027-05-12", "2027-05-14", "2027-05-19", "2027-05-24", "2027-05-26", "2027-06-02", "2027-06-04", "2027-06-09", "2027-06-11", "2027-06-30", "2027-07-02", "2027-07-07", "2027-07-12", "2027-07-14", "2027-07-21", "2027-07-23", "2027-08-04", "2027-08-06", "2027-08-11", "2027-08-16", "2027-08-18", "2027-08-25", "2027-09-01", "2027-09-03", "2027-09-08", "2027-09-15", "2027-09-17", "2027-09-20", "2027-09-22", "2027-09-29", "2027-10-06", "2027-10-08", "2027-10-13", "2027-10-18", "2027-10-20", "2027-10-27", "2027-11-10", "2027-11-17", "2027-11-19", "2027-11-24", "2027-12-01", "2027-12-03", "2027-12-08", "2027-12-13", "2027-12-15", "2027-12-22", "2027-12-29"]}, {"n": "Тимур К", "v": ["2027-03-09", "2027-03-10", "2027-03-11", "2027-03-12", "2027-05-31", "2027-06-01", "2027-06-02", "2027-06-03", "2027-06-04", "2027-10-06", "2027-10-07", "2027-10-08", "2027-11-15", "2027-11-16", "2027-11-17", "2027-11-18", "2027-11-19", "2027-11-20", "2027-11-21", "2027-11-22", "2027-11-23", "2027-11-24", "2027-11-25", "2027-11-26", "2027-11-27", "2027-11-28", "2027-12-29", "2027-12-30"], "r": ["2027-01-15", "2027-01-19", "2027-01-28", "2027-02-02", "2027-02-12", "2027-02-18", "2027-02-24", "2027-03-04", "2027-03-19", "2027-03-25", "2027-03-30", "2027-04-08", "2027-04-15", "2027-04-20", "2027-04-30", "2027-05-05", "2027-05-11", "2027-05-21", "2027-05-27", "2027-06-08", "2027-06-18", "2027-06-23", "2027-07-01", "2027-07-06", "2027-07-15", "2027-07-23", "2027-07-28", "2027-08-04", "2027-08-10", "2027-08-19", "2027-08-27", "2027-08-31", "2027-09-09", "2027-09-14", "2027-09-24", "2027-09-30", "2027-10-05", "2027-10-15", "2027-10-21", "2027-10-26", "2027-11-12", "2027-11-30", "2027-12-09", "2027-12-14", "2027-12-24"]}, {"n": "Эмма", "v": ["2027-04-05", "2027-04-06", "2027-04-07", "2027-04-08", "2027-04-09", "2027-04-12", "2027-04-13", "2027-04-14", "2027-04-15", "2027-04-16", "2027-06-10", "2027-06-11", "2027-08-26", "2027-08-27", "2027-08-30", "2027-08-31", "2027-09-01", "2027-09-02", "2027-09-03", "2027-09-04", "2027-09-05", "2027-09-06", "2027-09-07", "2027-09-08", "2027-09-09", "2027-09-10", "2027-09-11", "2027-09-12"], "r": []}, {"n": "Павел", "v": ["2027-04-26", "2027-04-27", "2027-04-28", "2027-04-29", "2027-04-30", "2027-07-26", "2027-07-27", "2027-07-28", "2027-07-29", "2027-07-30", "2027-08-16", "2027-08-17", "2027-08-18", "2027-08-19", "2027-10-18", "2027-10-19", "2027-10-20", "2027-10-21", "2027-10-22", "2027-10-25", "2027-10-26", "2027-10-27", "2027-10-28", "2027-10-29"], "r": []}, {"n": "Наташа", "v": ["2027-02-18", "2027-02-19", "2027-02-20", "2027-05-17", "2027-05-18", "2027-05-19", "2027-05-20", "2027-05-21", "2027-07-22", "2027-07-23", "2027-07-24", "2027-07-25", "2027-07-26", "2027-07-27", "2027-07-28", "2027-07-29", "2027-07-30", "2027-07-31", "2027-08-01", "2027-08-02", "2027-08-03", "2027-08-04", "2027-08-05", "2027-08-06", "2027-10-26", "2027-10-27", "2027-10-28", "2027-10-29"], "r": ["2027-01-11", "2027-01-13", "2027-01-18", "2027-01-20", "2027-01-25", "2027-01-27", "2027-02-01", "2027-02-03", "2027-02-08", "2027-02-10", "2027-02-15", "2027-02-17", "2027-02-24", "2027-03-01", "2027-03-03", "2027-03-10", "2027-03-15", "2027-03-17", "2027-03-22", "2027-03-24", "2027-03-29", "2027-03-31", "2027-04-05", "2027-04-07", "2027-04-12", "2027-04-14", "2027-04-19", "2027-04-21", "2027-04-26", "2027-04-28", "2027-05-05", "2027-05-12", "2027-05-24", "2027-05-26", "2027-05-31", "2027-06-02", "2027-06-07", "2027-06-09", "2027-06-14", "2027-06-16", "2027-06-21", "2027-06-23", "2027-06-28", "2027-06-30", "2027-07-05", "2027-07-07", "2027-07-12", "2027-07-14", "2027-07-19", "2027-07-21", "2027-08-09", "2027-08-11", "2027-08-16", "2027-08-18", "2027-08-23", "2027-08-25", "2027-08-30", "2027-09-01", "2027-09-06", "2027-09-08", "2027-09-13", "2027-09-15", "2027-09-20", "2027-09-22", "2027-09-27", "2027-09-29", "2027-10-04", "2027-10-06", "2027-10-11", "2027-10-13", "2027-10-18", "2027-10-20", "2027-10-25", "2027-11-01", "2027-11-03", "2027-11-08", "2027-11-10", "2027-11-15", "2027-11-17", "2027-11-22", "2027-11-24", "2027-11-29", "2027-12-01", "2027-12-06", "2027-12-08", "2027-12-13", "2027-12-15", "2027-12-20", "2027-12-22", "2027-12-27", "2027-12-29"]}];
+const HOL=new Set(["2027-01-01", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-02-22", "2027-02-23", "2027-03-08", "2027-05-03", "2027-05-10", "2027-11-04", "2027-11-05", "2027-12-31"]);
+const MN=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],DW=["пн","вт","ср","чт","пт","сб","вс"];
+DATA.forEach(e=>{e.V=new Set(e.v);e.R=new Set(e.r)});
+const now=new Date(),YEAR=2027;let Y=YEAR,M=0;
+if(now.getFullYear()==YEAR){M=now.getMonth()}
+const iso=(y,m,d)=>y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+const dim=(y,m)=>new Date(y,m+1,0).getDate(),wd=(y,m,d)=>(new Date(y,m,d).getDay()+6)%7;
+const off=(k,w)=>w>4||HOL.has(k);
+function tab(n){p1.classList.toggle("hid",n!=1);p2.classList.toggle("hid",n!=2);t1.className=n==1?"on":"";t2.className=n==2?"on":"";}
+function mv(k){M+=k;if(M<0)M=0;if(M>11)M=11;draw()}
+function goToday(){M=now.getFullYear()==YEAR?now.getMonth():0;draw()}
+function draw(){
+ ttl.textContent=MN[M]+" "+Y;const n=dim(Y,M),td=iso(now.getFullYear(),now.getMonth(),now.getDate());
+ let vp=new Set(),rp=new Set(),vd=0,rd=0;
+ let h="<thead><tr>"+DW.map((x,i)=>`<th class="${i>4?'we':''}">${["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"][i]}</th>`).join("")+"</tr></thead><tbody>";
+ let d=1-wd(Y,M,1);
+ while(d<=n){h+="<tr>";
+  for(let i=0;i<7;i++){const dd=d+i;if(dd<1||dd>n){h+="<td class='empty'></td>";continue}
+   const k=iso(Y,M,dd),hol=HOL.has(k),o=off(k,i);
+   const V=DATA.filter(e=>e.V.has(k)),R=DATA.filter(e=>!e.V.has(k)&&e.R.has(k));
+   V.forEach(e=>vp.add(e.n));R.forEach(e=>rp.add(e.n));vd+=V.length;rd+=R.length;
+   let cell=`<div class="dh"><span class="dn">${dd}</span>`;
+   if(hol)cell+=`<span class="hl">праздник</span>`;
+   else if(!o&&R.length)cell+=`<span class="bd">${R.length} удал.</span>`;
+   cell+="</div>";
+   R.forEach(e=>cell+=`<div class="chip r">${e.n}</div>`);
+   V.forEach(e=>cell+=`<div class="chip v">${e.n}</div>`);
+   h+=`<td class="${o?'off':''} ${k==td?'today':''}">${cell}</td>`}
+  h+="</tr>";d+=7}
+ cal.innerHTML=h+"</tbody>";
+ kpis.innerHTML=`<div class="kpi"><b>${vp.size}</b><span>сотрудников в отпуске в этом месяце${vp.size?': '+[...vp].join(', '):''}</span></div><div class="kpi"><b>${vd}</b><span>дней отпуска (все сотрудники)</span></div><div class="kpi"><b>${rp.size}</b><span>сотрудников работают удалённо</span></div><div class="kpi"><b>${rd}</b><span>удалённых дней (все сотрудники)</span></div>`;
+ let w="<tr><th>Неделя</th>"+["пн","вт","ср","чт","пт"].map(x=>`<th>${x}</th>`).join("")+"</tr>";
+ d=1-wd(Y,M,1);
+ while(d<=n){let row=`<tr><th>${Math.max(d,1)}–${Math.min(d+6,n)} ${MN[M].slice(0,3).toLowerCase()}.</th>`;
+  for(let i=0;i<5;i++){const dd=d+i;if(dd<1||dd>n){row+="<td></td>";continue}
+   const k=iso(Y,M,dd);
+   if(HOL.has(k)){row+=`<td class="we"><div class="nm">${dd}-е<br>праздник</div></td>`;continue}
+   const L=DATA.filter(e=>e.R.has(k)&&!e.V.has(k)).map(e=>e.n);
+   row+=`<td class="${k==td?'cur':''}"><div class="c">${L.length}</div><div class="nm">${dd}-е${L.length?'<br>'+L.join(', '):''}</div></td>`}
+  w+=row+"</tr>";d+=7}
+ wk.innerHTML=w;
+}
+function sumry(){
+ yt.textContent="Сводка за "+YEAR+" год";let h="<thead><tr><th>Сотрудник</th>"+MN.map(m=>`<th>${m.slice(0,3)}</th>`).join("")+"<th>Итого</th></tr></thead><tbody>";
+ let cv=Array(12).fill(0),cr=Array(12).fill(0);
+ DATA.forEach(e=>{let tv=0,tr=0;h+=`<tr><td class="n">${e.n}</td>`;
+  for(let m=0;m<12;m++){let v=0,r=0;for(let d=1;d<=dim(YEAR,m);d++){const k=iso(YEAR,m,d);if(e.V.has(k))v++;else if(e.R.has(k))r++}
+   tv+=v;tr+=r;cv[m]+=v;cr[m]+=r;h+=`<td>${v||r?`<span class="v">${v}</span> / <span class="r">${r}</span>`:'<span class="z">–</span>'}</td>`}
+  h+=`<td class="tot"><span class="v">${tv}</span> / <span class="r">${tr}</span></td></tr>`});
+ h+="<tr><td class='n tot'>Всего</td>"+cv.map((x,i)=>`<td class="tot"><span class="v">${x}</span> / <span class="r">${cr[i]}</span></td>`).join("")+`<td class="tot"><span class="v">${cv.reduce((a,b)=>a+b)}</span> / <span class="r">${cr.reduce((a,b)=>a+b)}</span></td></tr>`;
+ sum.innerHTML=h+"</tbody>"}
+draw();sumry();
+</script></body></html>
